@@ -149,7 +149,7 @@ class AssistantOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     params.x = (startX - (event.rawX - touchX).toInt()).coerceAtLeast(0)
                     params.y = (startY + (event.rawY - touchY).toInt()).coerceAtLeast(0)
-                    runCatching { windowManager?.updateViewLayout(view, params) }
+                    runCatching { windowManager?.updateViewLayout(root, params) }
                     true
                 }
                 else -> false
