@@ -137,7 +137,7 @@ class AssistantOverlayService : Service() {
         var startY = 0
         var touchX = 0f
         var touchY = 0f
-        root.setOnTouchListener { view, event ->
+        heading.setOnTouchListener { view, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = params.x
