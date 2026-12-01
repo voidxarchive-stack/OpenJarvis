@@ -28,7 +28,7 @@ class AssistantActionRouter(private val context: Context) {
         "search_youtube" -> openUri("https://www.youtube.com/results?search_query=${Uri.encode(action.query)}")
         "search_spotify" -> openUri("spotify:search:${Uri.encode(action.query)}")
         "system_back", "system_home", "system_recents",
-        "system_notifications", "system_quick_settings" -> false // Requires the user-enabled Accessibility bridge.
+        "system_notifications", "system_quick_settings" -> JarvisAccessibilityService.dispatch(action.type)
         else -> false
     }
 
