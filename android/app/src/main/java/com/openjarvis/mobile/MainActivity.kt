@@ -238,6 +238,14 @@ private fun JarvisScreen(
     }
 
     var destination by remember { mutableStateOf(if (initialOpenLive) Destination.LIVE else Destination.HOME) }
+    var systemAccessRefresh by remember { mutableStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) systemAccessRefresh++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var serverUrl by remember { mutableStateOf(keyStore.loadServerUrl().orEmpty()) }
     var apiKey by remember { mutableStateOf(keyStore.loadApiKey().orEmpty()) }
     var model by remember { mutableStateOf(settingsStore.loadModel()) }
@@ -1060,6 +1068,26 @@ private fun JarvisScreen(
                     onSaveProfile = {
                         settingsStore.saveProfile(personality, replyLanguage)
                         status = "Companion profile saved."
+                    },
+                    overlayGranted = remember(systemAccessRefresh) { AndroidSystemAccess.canDrawOverlays(context) },
+                    accessibilityEnabled = remember(systemAccessRefresh) { AndroidSystemAccess.isJarvisAccessibilityEnabled(context) },
+                    onOpenOverlaySettings = { AndroidSystemAccess.openOverlaySettings(context) },
+                    onOpenAccessibilitySettings = { AndroidSystemAccess.openAccessibilitySettings(context) },
+                    onStartFloatingAssistant = {
+                        if (!AndroidSystemAccess.canDrawOverlays(context)) {
+                            AndroidSystemAccess.openOverlaySettings(context)
+                        } else {
+                            val overlayIntent = Intent(context, AssistantOverlayService::class.java)
+                                .setAction(AssistantOverlayService.ACTION_SHOW)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(overlayIntent)
+                            else context.startService(overlayIntent)
+                        }
+                    },
+                    onStopFloatingAssistant = {
+                        context.startService(
+                            Intent(context, AssistantOverlayService::class.java)
+                                .setAction(AssistantOverlayService.ACTION_STOP),
+                        )
                     },
                     onClearKey = {
                         keyStore.clear()
@@ -2224,6 +2252,12 @@ private fun SettingsScreen(
     onConnect: () -> Unit,
     onSaveProfile: () -> Unit,
     onClearKey: () -> Unit,
+    overlayGranted: Boolean,
+    accessibilityEnabled: Boolean,
+    onOpenOverlaySettings: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
+    onStartFloatingAssistant: () -> Unit,
+    onStopFloatingAssistant: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -2291,6 +2325,20 @@ private fun SettingsScreen(
                     color = Muted,
                     style = MaterialTheme.typography.labelSmall,
                 )
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("SYSTEM ACCESS", color = Cyan, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("These Android permissions are optional. Jarvis never enables them on your behalf.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text("Overlay: ${if (overlayGranted) "Enabled" else "Not enabled"}", color = if (overlayGranted) Green else Amber, style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = onOpenOverlaySettings, modifier = Modifier.fillMaxWidth()) { Text("Display over other apps settings") }
+                Text("Accessibility: ${if (accessibilityEnabled) "Enabled" else "Not enabled"}", color = if (accessibilityEnabled) Green else Amber, style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = onOpenAccessibilitySettings, modifier = Modifier.fillMaxWidth()) { Text("Accessibility settings") }
+                Button(onClick = if (overlayGranted) onStartFloatingAssistant else onOpenOverlaySettings, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = White)) { Text("Start floating Jarvis") }
+                OutlinedButton(onClick = onStopFloatingAssistant, modifier = Modifier.fillMaxWidth()) { Text("Stop floating Jarvis") }
+                Text("Accessibility is only used for explicitly requested Back, Home, Recents and notification-shade actions. Jarvis does not read screen text or keystrokes.", color = Muted, style = MaterialTheme.typography.labelSmall)
             }
         }
 

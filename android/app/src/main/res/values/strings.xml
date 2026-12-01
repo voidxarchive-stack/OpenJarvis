@@ -1,0 +1,3 @@
+<resources>
+    <string name="jarvis_accessibility_service_description">Allows Jarvis to perform explicitly requested Android navigation actions such as Back, Home, Recents and opening notifications. Jarvis does not read screen text or capture keystrokes.</string>
+</resources>
