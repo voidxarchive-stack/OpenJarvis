@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.text.TextUtils
 
 /** Centralized, explicit entry points for OS-level permissions. */
 object AndroidSystemAccess {
@@ -33,9 +32,7 @@ object AndroidSystemAccess {
             context.contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
         ) ?: return false
-        val splitter = TextUtils.SimpleStringSplitter(':')
-        splitter.setString(enabled)
-        return splitter.any { ComponentName.unflattenFromString(it) == expected }
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
     }
 
     fun openApp(context: Context, packageName: String): Boolean {
