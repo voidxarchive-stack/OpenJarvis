@@ -1069,8 +1069,8 @@ private fun JarvisScreen(
                         settingsStore.saveProfile(personality, replyLanguage)
                         status = "Companion profile saved."
                     },
-                    overlayGranted = AndroidSystemAccess.canDrawOverlays(context),
-                    accessibilityEnabled = AndroidSystemAccess.isJarvisAccessibilityEnabled(context),
+                    overlayGranted = remember(systemAccessRefresh) { AndroidSystemAccess.canDrawOverlays(context) },
+                    accessibilityEnabled = remember(systemAccessRefresh) { AndroidSystemAccess.isJarvisAccessibilityEnabled(context) },
                     onOpenOverlaySettings = { AndroidSystemAccess.openOverlaySettings(context) },
                     onOpenAccessibilitySettings = { AndroidSystemAccess.openAccessibilitySettings(context) },
                     onStartFloatingAssistant = {
